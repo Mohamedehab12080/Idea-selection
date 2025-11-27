@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Idea Selection</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}">🚀 Project Selector</a>
+        <div class="navbar-nav ms-auto">
+            <a class="nav-link" th:href="@{/admin/login}">Admin Panel</a>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Header -->
+            <div class="text-center mb-5 fade-in">
+                <h1 class="display-4 text-white mb-3">Available Project Ideas</h1>
+                <p class="lead text-white">Choose your project idea and register your team. Maximum 2 teams per idea.</p>
+            </div>
+
+            <!-- Filter Card -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Filter Projects</h5>
+                    <form th:action="@{/}" method="get" class="row g-3">
+                        <div class="col-md-4">
+                            <label for="category" class="form-label">Category</label>
+                            <select class="form-select" id="category" name="category">
+                                <option value="">All Categories</option>
+                                <option th:each="category : ${categories}"
+                                        th:value="${category}"
+                                        th:text="${category}"
+                                        th:selected="${selectedCategory == category}">
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="complexity" class="form-label">Complexity</label>
+                            <select class="form-select" id="complexity" name="complexity">
+                                <option value="">All Levels</option>
+                                <option th:each="level : ${complexityLevels}"
+                                        th:value="${level}"
+                                        th:text="${level}"
+                                        th:selected="${selectedComplexity == level}">
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <div class="btn-group w-100">
+                                <button type="submit" class="btn btn-primary">Apply Filters</button>
+                                <a th:href="@{/}" class="btn btn-outline-secondary">Clear</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Messages -->
+            <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <span th:if="${param.error[0] == 'idea_not_available'}">❌ This project idea is no longer available for registration.</span>
+                <span th:if="${param.error[0] == 'idea_full'}">❌ This project idea has reached the maximum number of teams.</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+                <span th:text="${successMessage}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <!-- Project Ideas Grid -->
+            <div class="row" th:if="${not #lists.isEmpty(projectIdeas)}">
+                <div th:each="idea : ${projectIdeas}" class="col-xl-4 col-lg-6 mb-4">
+                    <div class="card idea-card h-100" th:classappend="${idea.canAcceptMoreTeams()} ? '' : 'unavailable'">
+                        <div class="card-header">
+                            <h5 class="card-title mb-1" th:text="${idea.title}"></h5>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge bg-info" th:text="${idea.category}"></span>
+                                <!-- SIMPLIFIED - No complex ternary -->
+                                <span th:if="${idea.complexity == 'Beginner'}" class="badge bg-success" th:text="${idea.complexity}"></span>
+                                <span th:if="${idea.complexity == 'Intermediate'}" class="badge bg-warning" th:text="${idea.complexity}"></span>
+                                <span th:if="${idea.complexity == 'Advanced'}" class="badge bg-danger" th:text="${idea.complexity}"></span>
+                            </div>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <p class="card-text flex-grow-1" th:text="${idea.description}"></p>
+
+                            <!-- Progress Section -->
+                            <div class="mt-auto">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <small class="text-muted">Teams Registered:</small>
+                                    <span class="badge"
+                                          th:classappend="${idea.canAcceptMoreTeams()} ? 'bg-success' : 'bg-danger'"
+                                          th:text="${#lists.size(idea.teams)} + '/' + ${idea.maxTeams}"></span>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-bar"
+                                         role="progressbar"
+                                         th:style="'width: ' + ${#lists.size(idea.teams) * 100 / idea.maxTeams} + '%;'"
+                                         th:classappend="${idea.canAcceptMoreTeams()} ? 'bg-success' : 'bg-danger'">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <a th:href="@{/register/{id}(id=${idea.id})}"
+                               class="btn w-100"
+                               th:classappend="${idea.canAcceptMoreTeams()} ? 'btn-primary' : 'btn-secondary disabled'"
+                               th:text="${idea.canAcceptMoreTeams()} ? 'Select Idea & Register' : 'Idea Full'">
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div th:if="${#lists.isEmpty(projectIdeas)}" class="text-center py-5">
+                <div class="card">
+                    <div class="card-body py-5">
+                        <h3 class="text-muted">No Project Ideas Available</h3>
+                        <p class="text-muted">Check back later for new project ideas.</p>
+                        <a th:href="@{/admin/login}" class="btn btn-primary mt-3">Admin Login</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
